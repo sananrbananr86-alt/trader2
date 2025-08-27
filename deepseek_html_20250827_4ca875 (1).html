@@ -1,0 +1,1063 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Online Trade Simulator</title>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-firestore-compat.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #1a2a6c, #b21f1f, #fdbb2d);
+            color: #fff;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background-color: rgba(0, 0, 0, 0.7);
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
+        }
+        
+        header {
+            text-align: center;
+            padding: 20px 0;
+            border-bottom: 2px solid #fdbb2d;
+            margin-bottom: 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            color: #fdbb2d;
+        }
+        
+        .auth-section {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .auth-section input {
+            padding: 8px;
+            border: none;
+            border-radius: 5px;
+        }
+        
+        .auth-section button {
+            padding: 8px 15px;
+            background: #fdbb2d;
+            color: #1a2a6c;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+        
+        .stat-box {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            min-width: 200px;
+            margin: 10px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.3);
+        }
+        
+        .stat-value {
+            font-size: 1.8rem;
+            font-weight: bold;
+            color: #fdbb2d;
+        }
+        
+        .market {
+            margin-bottom: 30px;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 20px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        
+        th, td {
+            padding: 15px;
+            text-align: center;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        th {
+            background-color: rgba(253, 187, 45, 0.3);
+            color: #fdbb2d;
+        }
+        
+        tr:hover {
+            background-color: rgba(255, 255, 255, 0.1);
+        }
+        
+        .up {
+            color: #4caf50;
+        }
+        
+        .down {
+            color: #f44336;
+        }
+        
+        .trade-panel {
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            margin-bottom: 30px;
+        }
+        
+        .trade-form {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 20px;
+            border-radius: 10px;
+            min-width: 300px;
+            flex: 1;
+            margin: 10px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.3);
+        }
+        
+        .trade-form h3 {
+            margin-bottom: 15px;
+            color: #fdbb2d;
+            text-align: center;
+        }
+        
+        input, select, button {
+            width: 100%;
+            padding: 12px;
+            margin-bottom: 15px;
+            border: none;
+            border-radius: 5px;
+            background: rgba(255, 255, 255, 0.9);
+        }
+        
+        button {
+            background: #fdbb2d;
+            color: #1a2a6c;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        
+        button:hover {
+            background: #ffa500;
+        }
+        
+        .portfolio {
+            margin-bottom: 30px;
+        }
+        
+        .news {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.3);
+        }
+        
+        .news h3 {
+            color: #fdbb2d;
+            margin-bottom: 15px;
+        }
+        
+        .news-item {
+            margin-bottom: 10px;
+            padding: 10px;
+            border-left: 3px solid #fdbb2d;
+            background: rgba(255, 255, 255, 0.05);
+        }
+        
+        footer {
+            text-align: center;
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid rgba(255, 255, 255, 0.2);
+            color: #ccc;
+        }
+        
+        .admin-panel {
+            background: rgba(255, 0, 0, 0.1);
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 20px;
+            border: 1px solid #f44336;
+        }
+        
+        .admin-panel h3 {
+            color: #f44336;
+            margin-bottom: 15px;
+        }
+        
+        .leaderboard {
+            margin-bottom: 30px;
+        }
+        
+        .countdown {
+            text-align: center;
+            font-size: 1.2rem;
+            margin-bottom: 20px;
+            color: #fdbb2d;
+        }
+        
+        @media (max-width: 768px) {
+            .trade-panel {
+                flex-direction: column;
+            }
+            
+            .stat-box {
+                min-width: 100%;
+            }
+            
+            header {
+                flex-direction: column;
+            }
+            
+            .auth-section {
+                margin-top: 15px;
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div>
+                <h1>Online Trade Simulator</h1>
+                <p>Gerçek zamanlı trade deneyimi!</p>
+            </div>
+            <div class="auth-section">
+                <input type="email" id="email-input" placeholder="E-posta">
+                <input type="password" id="password-input" placeholder="Şifre">
+                <button id="login-btn">Giriş Yap</button>
+                <button id="register-btn">Kayıt Ol</button>
+                <button id="logout-btn" style="display: none;">Çıkış Yap</button>
+            </div>
+        </header>
+        
+        <div id="user-info" style="text-align: center; margin-bottom: 20px; display: none;">
+            <p>Hoş geldiniz, <span id="user-email"></span></p>
+        </div>
+        
+        <div class="countdown">
+            Sonraki fiyat güncellemesi: <span id="countdown">05:00</span>
+        </div>
+        
+        <div class="stats">
+            <div class="stat-box">
+                <h2>Toplam Para</h2>
+                <div class="stat-value" id="total-money">10,000.00 ₺</div>
+            </div>
+            <div class="stat-box">
+                <h2>Portföy Değeri</h2>
+                <div class="stat-value" id="portfolio-value">0.00 ₺</div>
+            </div>
+            <div class="stat-box">
+                <h2>Toplam Varlık</h2>
+                <div class="stat-value" id="total-assets">10,000.00 ₺</div>
+            </div>
+        </div>
+        
+        <div class="market">
+            <h2>Piyasa Durumu</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Hisse</th>
+                        <th>Fiyat</th>
+                        <th>Değişim</th>
+                        <th>İşlem</th>
+                    </tr>
+                </thead>
+                <tbody id="stocks-table">
+                    <!-- Hisse verileri JavaScript ile doldurulacak -->
+                </tbody>
+            </table>
+        </div>
+        
+        <div class="trade-panel">
+            <div class="trade-form">
+                <h3>ALIM İşlemi</h3>
+                <select id="buy-stock">
+                    <option value="THYAO">THY (THYAO)</option>
+                    <option value="GARAN">Garanti (GARAN)</option>
+                    <option value="AKBNK">Akbank (AKBNK)</option>
+                    <option value="ASELS">Aselsan (ASELS)</option>
+                    <option value="EREGL">Ereğli (EREGL)</option>
+                </select>
+                <input type="number" id="buy-quantity" placeholder="Miktar" min="1">
+                <button id="buy-btn">AL</button>
+            </div>
+            
+            <div class="trade-form">
+                <h3>SATIM İşlemi</h3>
+                <select id="sell-stock">
+                    <option value="">Hisse seçin</option>
+                    <!-- Portföydeki hisseler JavaScript ile eklenecek -->
+                </select>
+                <input type="number" id="sell-quantity" placeholder="Miktar" min="1">
+                <button id="sell-btn">SAT</button>
+            </div>
+        </div>
+        
+        <div class="portfolio">
+            <h2>Portföyüm</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Hisse</th>
+                        <th>Adet</th>
+                        <th>Ort. Alış Fiyatı</th>
+                        <th>Güncel Fiyat</th>
+                        <th>Kar/Zarar</th>
+                    </tr>
+                </thead>
+                <tbody id="portfolio-table">
+                    <!-- Portföy verileri JavaScript ile doldurulacak -->
+                </tbody>
+            </table>
+        </div>
+        
+        <div class="leaderboard">
+            <h2>Liderlik Tablosu</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Sıra</th>
+                        <th>Kullanıcı</th>
+                        <th>Toplam Varlık</th>
+                    </tr>
+                </thead>
+                <tbody id="leaderboard-table">
+                    <!-- Liderlik tablosu JavaScript ile doldurulacak -->
+                </tbody>
+            </table>
+        </div>
+        
+        <div class="news">
+            <h3>Son Piyasa Haberleri</h3>
+            <div class="news-item">BIST 100 endeksi güne yükselişle başladı.</div>
+            <div class="news-item">Dolar kuru sabit kalmaya devam ediyor.</div>
+            <div class="news-item">Teknoloji hisseleri yatırımcıların gözdesi olmaya devam ediyor.</div>
+        </div>
+        
+        <div id="admin-panel" class="admin-panel" style="display: none;">
+            <h3>Admin Paneli</h3>
+            <div style="display: flex; gap: 10px; margin-bottom: 15px;">
+                <input type="email" id="admin-user-email" placeholder="Kullanıcı E-posta">
+                <input type="number" id="admin-money" placeholder="Para Miktarı">
+                <button id="admin-set-money">Para Ayarla</button>
+            </div>
+            <div style="display: flex; gap: 10px;">
+                <select id="admin-stock-select">
+                    <option value="THYAO">THY (THYAO)</option>
+                    <option value="GARAN">Garanti (GARAN)</option>
+                    <option value="AKBNK">Akbank (AKBNK)</option>
+                    <option value="ASELS">Aselsan (ASELS)</option>
+                    <option value="EREGL">Ereğli (EREGL)</option>
+                </select>
+                <input type="number" id="admin-stock-quantity" placeholder="Hisse Miktarı">
+                <button id="admin-set-stock">Hisse Ayarla</button>
+            </div>
+            <div style="margin-top: 15px;">
+                <button id="admin-update-prices">Fiyatları Şimdi Güncelle</button>
+            </div>
+        </div>
+        
+        <footer>
+            <p>Online Trade Simulator - Gerçek zamanlı trade deneyimi! | © 2023</p>
+        </footer>
+    </div>
+
+    <script>
+        // Firebase konfigürasyonu
+        const firebaseConfig = {
+            apiKey: "AIzaSyAUl8FYuKKaylyTNiPekCTv2aEu6y5EHBM",
+            authDomain: "tikmesaj-52cbb.firebaseapp.com",
+            databaseURL: "https://tikmesaj-52cbb-default-rtdb.europe-west1.firebasedatabase.app",
+            projectId: "tikmesaj-52cbb",
+            storageBucket: "tikmesaj-52cbb.firebasestorage.app",
+            messagingSenderId: "575601090078",
+            appId: "1:575601090078:web:01516ae3012f3d7d06980f",
+            measurementId: "G-42WRJ8DG1W"
+        };
+
+        // Firebase'i başlat
+        firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+        const db = firebase.firestore();
+
+        // Oyun verileri
+        let userData = null;
+        let stocksData = null;
+        let countdownInterval = null;
+        let nextUpdateTime = null;
+
+        // Sayfa yüklendiğinde
+        window.addEventListener('DOMContentLoaded', function() {
+            // Authentication state listener
+            auth.onAuthStateChanged(function(user) {
+                if (user) {
+                    // Kullanıcı giriş yapmış
+                    document.getElementById('user-email').textContent = user.email;
+                    document.getElementById('user-info').style.display = 'block';
+                    document.getElementById('login-btn').style.display = 'none';
+                    document.getElementById('register-btn').style.display = 'none';
+                    document.getElementById('logout-btn').style.display = 'block';
+                    
+                    // Admin kontrolü
+                    if (user.email === 'admin@trade.com') {
+                        document.getElementById('admin-panel').style.display = 'block';
+                    }
+                    
+                    // Kullanıcı verilerini yükle
+                    loadUserData(user.uid);
+                    loadStocksData();
+                    loadLeaderboard();
+                    loadNextUpdateTime();
+                } else {
+                    // Kullanıcı giriş yapmamış
+                    document.getElementById('user-info').style.display = 'none';
+                    document.getElementById('login-btn').style.display = 'block';
+                    document.getElementById('register-btn').style.display = 'block';
+                    document.getElementById('logout-btn').style.display = 'none';
+                    document.getElementById('admin-panel').style.display = 'none';
+                    
+                    // Interval'leri temizle
+                    if (countdownInterval) clearInterval(countdownInterval);
+                }
+            });
+
+            // Olay dinleyicileri
+            document.getElementById('login-btn').addEventListener('click', login);
+            document.getElementById('register-btn').addEventListener('click', register);
+            document.getElementById('logout-btn').addEventListener('click', logout);
+            document.getElementById('buy-btn').addEventListener('click', buyStock);
+            document.getElementById('sell-btn').addEventListener('click', sellStock);
+            document.getElementById('admin-set-money').addEventListener('click', adminSetMoney);
+            document.getElementById('admin-set-stock').addEventListener('click', adminSetStock);
+            document.getElementById('admin-update-prices').addEventListener('click', adminUpdatePrices);
+        });
+
+        // Giriş yap
+        function login() {
+            const email = document.getElementById('email-input').value;
+            const password = document.getElementById('password-input').value;
+            
+            auth.signInWithEmailAndPassword(email, password)
+                .then((userCredential) => {
+                    console.log('Giriş başarılı');
+                })
+                .catch((error) => {
+                    alert('Giriş hatası: ' + error.message);
+                });
+        }
+
+        // Kayıt ol
+        function register() {
+            const email = document.getElementById('email-input').value;
+            const password = document.getElementById('password-input').value;
+            
+            auth.createUserWithEmailAndPassword(email, password)
+                .then((userCredential) => {
+                    // Kullanıcı oluşturuldu, verileri başlat
+                    const user = userCredential.user;
+                    return db.collection('users').doc(user.uid).set({
+                        email: email,
+                        money: 10000,
+                        portfolio: {},
+                        totalValue: 10000
+                    });
+                })
+                .then(() => {
+                    console.log('Kullanıcı kaydı başarılı');
+                })
+                .catch((error) => {
+                    alert('Kayıt hatası: ' + error.message);
+                });
+        }
+
+        // Çıkış yap
+        function logout() {
+            auth.signOut().then(() => {
+                console.log('Çıkış başarılı');
+            }).catch((error) => {
+                alert('Çıkış hatası: ' + error.message);
+            });
+        }
+
+        // Kullanıcı verilerini yükle
+        function loadUserData(userId) {
+            db.collection('users').doc(userId).onSnapshot((doc) => {
+                if (doc.exists) {
+                    userData = doc.data();
+                    updateUserUI();
+                } else {
+                    console.log('Kullanıcı verisi bulunamadı');
+                }
+            });
+        }
+
+        // Hisse verilerini yükle
+        function loadStocksData() {
+            db.collection('stocks').doc('current').onSnapshot((doc) => {
+                if (doc.exists) {
+                    stocksData = doc.data();
+                    updateStocksTable();
+                    if (userData) updatePortfolio();
+                } else {
+                    // Hisse verileri yoksa, başlangıç verilerini oluştur
+                    const initialStocks = {
+                        'THYAO': { price: 250.75, change: 1.2 },
+                        'GARAN': { price: 45.60, change: -0.5 },
+                        'AKBNK': { price: 38.90, change: 0.8 },
+                        'ASELS': { price: 185.25, change: 2.1 },
+                        'EREGL': { price: 62.40, change: -1.3 },
+                        lastUpdate: new Date()
+                    };
+                    
+                    db.collection('stocks').doc('current').set(initialStocks)
+                        .then(() => {
+                            stocksData = initialStocks;
+                            updateStocksTable();
+                        });
+                }
+            });
+        }
+
+        // Sonraki güncelleme zamanını yükle
+        function loadNextUpdateTime() {
+            db.collection('settings').doc('nextUpdate').onSnapshot((doc) => {
+                if (doc.exists && doc.data().time) {
+                    nextUpdateTime = doc.data().time.toDate();
+                    startCountdown();
+                } else {
+                    // İlk defa ayarlanıyorsa, 5 dakika sonrasını ayarla
+                    const initialUpdateTime = new Date();
+                    initialUpdateTime.setMinutes(initialUpdateTime.getMinutes() + 5);
+                    
+                    db.collection('settings').doc('nextUpdate').set({
+                        time: initialUpdateTime
+                    }).then(() => {
+                        nextUpdateTime = initialUpdateTime;
+                        startCountdown();
+                    });
+                }
+            });
+        }
+
+        // Liderlik tablosunu yükle
+        function loadLeaderboard() {
+            db.collection('users').orderBy('totalValue', 'desc').limit(10)
+                .onSnapshot((querySnapshot) => {
+                    const leaderboardTable = document.getElementById('leaderboard-table');
+                    leaderboardTable.innerHTML = '';
+                    
+                    let rank = 1;
+                    querySnapshot.forEach((doc) => {
+                        const user = doc.data();
+                        const row = document.createElement('tr');
+                        row.innerHTML = `
+                            <td>${rank}</td>
+                            <td>${user.email}</td>
+                            <td>${user.totalValue.toFixed(2)} ₺</td>
+                        `;
+                        leaderboardTable.appendChild(row);
+                        rank++;
+                    });
+                });
+        }
+
+        // Geri sayımı başlat
+        function startCountdown() {
+            if (countdownInterval) clearInterval(countdownInterval);
+            
+            countdownInterval = setInterval(() => {
+                if (!nextUpdateTime) return;
+                
+                const now = new Date();
+                const diff = nextUpdateTime.getTime() - now.getTime();
+                
+                if (diff <= 0) {
+                    // Zaman doldu, yeni fiyat güncellemesi bekleyelim
+                    updateCountdownDisplay(0);
+                    return;
+                }
+                
+                const seconds = Math.floor(diff / 1000);
+                updateCountdownDisplay(seconds);
+            }, 1000);
+        }
+
+        // Geri sayım görüntüsünü güncelle
+        function updateCountdownDisplay(seconds) {
+            const minutes = Math.floor(seconds / 60);
+            const remainingSeconds = seconds % 60;
+            document.getElementById('countdown').textContent = 
+                `${minutes.toString().padStart(2, '0')}:${remainingSeconds.toString().padStart(2, '0')}`;
+        }
+
+        // Hisse fiyatlarını güncelle (sadece admin tarafından çağrılacak)
+        function updatePrices() {
+            if (!stocksData) return;
+            
+            const updatedStocks = {...stocksData};
+            
+            for (const symbol in updatedStocks) {
+                if (symbol === 'lastUpdate') continue;
+                
+                const stock = updatedStocks[symbol];
+                const changePercent = (Math.random() - 0.5) * 4; // -2% ile +2% arası
+                
+                // Yeni fiyatı hesapla
+                const newPrice = stock.price * (1 + changePercent / 100);
+                updatedStocks[symbol] = {
+                    price: parseFloat(newPrice.toFixed(2)),
+                    change: parseFloat(changePercent.toFixed(2))
+                };
+            }
+            
+            updatedStocks.lastUpdate = new Date();
+            
+            // Firestore'a yaz
+            db.collection('stocks').doc('current').set(updatedStocks)
+                .then(() => {
+                    console.log('Fiyatlar güncellendi');
+                    
+                    // Sonraki güncelleme zamanını ayarla (5 dakika sonra)
+                    const nextUpdate = new Date();
+                    nextUpdate.setMinutes(nextUpdate.getMinutes() + 5);
+                    
+                    return db.collection('settings').doc('nextUpdate').set({
+                        time: nextUpdate
+                    });
+                })
+                .then(() => {
+                    console.log('Sonraki güncelleme zamanı ayarlandı');
+                })
+                .catch((error) => {
+                    console.error('Fiyat güncelleme hatası:', error);
+                });
+        }
+
+        // Admin: Fiyatları manuel güncelle
+        function adminUpdatePrices() {
+            updatePrices();
+        }
+
+        // Hisse tablosunu güncelle
+        function updateStocksTable() {
+            if (!stocksData) return;
+            
+            const table = document.getElementById('stocks-table');
+            table.innerHTML = '';
+            
+            for (const symbol in stocksData) {
+                if (symbol === 'lastUpdate') continue;
+                
+                const stock = stocksData[symbol];
+                const row = document.createElement('tr');
+                
+                const changeClass = stock.change >= 0 ? 'up' : 'down';
+                const changeIcon = stock.change >= 0 ? '▲' : '▼';
+                
+                row.innerHTML = `
+                    <td>${getStockName(symbol)} (${symbol})</td>
+                    <td>${stock.price.toFixed(2)} ₺</td>
+                    <td class="${changeClass}">${changeIcon} ${Math.abs(stock.change).toFixed(2)}%</td>
+                    <td>
+                        <input type="number" id="trade-${symbol}" placeholder="Adet" min="1" style="width: 80px;">
+                        <button onclick="quickTrade('${symbol}', 'buy')">AL</button>
+                        <button onclick="quickTrade('${symbol}', 'sell')">SAT</button>
+                    </td>
+                `;
+                
+                table.appendChild(row);
+            }
+        }
+
+        // Hızlı alım/satım
+        function quickTrade(symbol, type) {
+            const quantityInput = document.getElementById(`trade-${symbol}`);
+            const quantity = parseInt(quantityInput.value);
+            
+            if (isNaN(quantity) || quantity <= 0) {
+                alert('Lütfen geçerli bir miktar girin!');
+                return;
+            }
+            
+            if (type === 'buy') {
+                buyStockDirect(symbol, quantity);
+            } else {
+                sellStockDirect(symbol, quantity);
+            }
+            
+            quantityInput.value = '';
+        }
+
+        // Hisse alımı
+        function buyStock() {
+            const symbol = document.getElementById('buy-stock').value;
+            const quantity = parseInt(document.getElementById('buy-quantity').value);
+            
+            if (isNaN(quantity) || quantity <= 0) {
+                alert('Lütfen geçerli bir miktar girin!');
+                return;
+            }
+            
+            buyStockDirect(symbol, quantity);
+            document.getElementById('buy-quantity').value = '';
+        }
+
+        // Doğrudan hisse alımı
+        function buyStockDirect(symbol, quantity) {
+            if (!userData || !stocksData) return;
+            
+            const stock = stocksData[symbol];
+            const totalCost = stock.price * quantity;
+            
+            if (totalCost > userData.money) {
+                alert('Yeterli bakiyeniz bulunmamaktadır!');
+                return;
+            }
+            
+            // Portföyü güncelle
+            const updatedPortfolio = {...userData.portfolio};
+            
+            if (updatedPortfolio[symbol]) {
+                // Hisse zaten varsa, ortalama fiyatı güncelle
+                const currentInvestment = updatedPortfolio[symbol].quantity * updatedPortfolio[symbol].avgPrice;
+                const newInvestment = totalCost;
+                const totalShares = updatedPortfolio[symbol].quantity + quantity;
+                
+                updatedPortfolio[symbol] = {
+                    quantity: totalShares,
+                    avgPrice: (currentInvestment + newInvestment) / totalShares
+                };
+            } else {
+                // Yeni hisse
+                updatedPortfolio[symbol] = {
+                    quantity: quantity,
+                    avgPrice: stock.price
+                };
+            }
+            
+            // Kullanıcı verilerini güncelle
+            const newMoney = userData.money - totalCost;
+            const newTotalValue = newMoney + calculatePortfolioValue(updatedPortfolio);
+            
+            updateUserData({
+                money: newMoney,
+                portfolio: updatedPortfolio,
+                totalValue: newTotalValue
+            });
+            
+            alert(`${quantity} adet ${getStockName(symbol)} hissesi alındı.`);
+        }
+
+        // Hisse satımı
+        function sellStock() {
+            const symbol = document.getElementById('sell-stock').value;
+            const quantity = parseInt(document.getElementById('sell-quantity').value);
+            
+            if (!symbol) {
+                alert('Lütfen bir hisse seçin!');
+                return;
+            }
+            
+            if (isNaN(quantity) || quantity <= 0) {
+                alert('Lütfen geçerli bir miktar girin!');
+                return;
+            }
+            
+            sellStockDirect(symbol, quantity);
+            document.getElementById('sell-quantity').value = '';
+        }
+
+        // Doğrudan hisse satımı
+        function sellStockDirect(symbol, quantity) {
+            if (!userData || !stocksData || !userData.portfolio[symbol]) return;
+            
+            const stock = stocksData[symbol];
+            const portfolioItem = userData.portfolio[symbol];
+            
+            if (quantity > portfolioItem.quantity) {
+                alert('Yeterli hisseniz bulunmamaktadır!');
+                return;
+            }
+            
+            // Portföyü güncelle
+            const updatedPortfolio = {...userData.portfolio};
+            const totalValue = stock.price * quantity;
+            
+            if (quantity === portfolioItem.quantity) {
+                // Tüm hisseler satılıyorsa, hisseyi portföyden kaldır
+                delete updatedPortfolio[symbol];
+            } else {
+                // Bir kısmı satılıyorsa, miktarı güncelle
+                updatedPortfolio[symbol] = {
+                    quantity: portfolioItem.quantity - quantity,
+                    avgPrice: portfolioItem.avgPrice // Ortalama fiyat değişmez
+                };
+            }
+            
+            // Kullanıcı verilerini güncelle
+            const newMoney = userData.money + totalValue;
+            const newTotalValue = newMoney + calculatePortfolioValue(updatedPortfolio);
+            
+            updateUserData({
+                money: newMoney,
+                portfolio: updatedPortfolio,
+                totalValue: newTotalValue
+            });
+            
+            alert(`${quantity} adet ${getStockName(symbol)} hissesi satıldı.`);
+        }
+
+        // Kullanıcı arayüzünü güncelle
+        function updateUserUI() {
+            if (!userData) return;
+            
+            document.getElementById('total-money').textContent = userData.money.toFixed(2) + ' ₺';
+            
+            const portfolioValue = calculatePortfolioValue(userData.portfolio);
+            document.getElementById('portfolio-value').textContent = portfolioValue.toFixed(2) + ' ₺';
+            
+            const totalAssets = userData.money + portfolioValue;
+            document.getElementById('total-assets').textContent = totalAssets.toFixed(2) + ' ₺';
+            
+            updatePortfolio();
+            updateSellStockDropdown();
+        }
+
+        // Portföy değerini hesapla
+        function calculatePortfolioValue(portfolio) {
+            if (!stocksData) return 0;
+            
+            let total = 0;
+            for (const symbol in portfolio) {
+                if (stocksData[symbol]) {
+                    total += portfolio[symbol].quantity * stocksData[symbol].price;
+                }
+            }
+            
+            return total;
+        }
+
+        // Portföy tablosunu güncelle
+        function updatePortfolio() {
+            if (!userData || !stocksData) return;
+            
+            const table = document.getElementById('portfolio-table');
+            table.innerHTML = '';
+            
+            let hasStocks = false;
+            
+            for (const symbol in userData.portfolio) {
+                const portfolioItem = userData.portfolio[symbol];
+                
+                if (portfolioItem.quantity > 0 && stocksData[symbol]) {
+                    hasStocks = true;
+                    const stock = stocksData[symbol];
+                    const currentValue = stock.price * portfolioItem.quantity;
+                    
+                    const profitPerShare = stock.price - portfolioItem.avgPrice;
+                    const totalProfit = profitPerShare * portfolioItem.quantity;
+                    const profitClass = totalProfit >= 0 ? 'up' : 'down';
+                    const profitIcon = totalProfit >= 0 ? '▲' : '▼';
+                    
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td>${getStockName(symbol)} (${symbol})</td>
+                        <td>${portfolioItem.quantity}</td>
+                        <td>${portfolioItem.avgPrice.toFixed(2)} ₺</td>
+                        <td>${stock.price.toFixed(2)} ₺</td>
+                        <td class="${profitClass}">${profitIcon} ${Math.abs(totalProfit).toFixed(2)} ₺</td>
+                    `;
+                    
+                    table.appendChild(row);
+                }
+            }
+            
+            if (!hasStocks) {
+                const row = document.createElement('tr');
+                row.innerHTML = '<td colspan="5" style="text-align: center;">Henüz hiç hisseniz bulunmamaktadır.</td>';
+                table.appendChild(row);
+            }
+        }
+
+        // Satış hisse dropdown'unu güncelle
+        function updateSellStockDropdown() {
+            if (!userData) return;
+            
+            const dropdown = document.getElementById('sell-stock');
+            dropdown.innerHTML = '<option value="">Hisse seçin</option>';
+            
+            for (const symbol in userData.portfolio) {
+                const portfolioItem = userData.portfolio[symbol];
+                
+                if (portfolioItem.quantity > 0) {
+                    const option = document.createElement('option');
+                    option.value = symbol;
+                    option.textContent = `${getStockName(symbol)} (${symbol}) - ${portfolioItem.quantity} adet`;
+                    dropdown.appendChild(option);
+                }
+            }
+        }
+
+        // Hisse adını al
+        function getStockName(symbol) {
+            const names = {
+                'THYAO': 'Türk Hava Yolları',
+                'GARAN': 'Garanti Bankası',
+                'AKBNK': 'Akbank',
+                'ASELS': 'Aselsan',
+                'EREGL': 'Ereğli Demir Çelik'
+            };
+            
+            return names[symbol] || symbol;
+        }
+
+        // Kullanıcı verilerini güncelle
+        function updateUserData(newData) {
+            const user = auth.currentUser;
+            if (!user) return;
+            
+            db.collection('users').doc(user.uid).update(newData)
+                .catch((error) => {
+                    console.error('Kullanıcı verisi güncelleme hatası:', error);
+                });
+        }
+
+        // Admin: Para ayarla
+        function adminSetMoney() {
+            const email = document.getElementById('admin-user-email').value;
+            const money = parseFloat(document.getElementById('admin-money').value);
+            
+            if (!email || isNaN(money)) {
+                alert('Lütfen geçerli bir e-posta ve para miktarı girin!');
+                return;
+            }
+            
+            // Kullanıcıyı e-posta ile bul
+            db.collection('users').where('email', '==', email).get()
+                .then((querySnapshot) => {
+                    if (querySnapshot.empty) {
+                        alert('Kullanıcı bulunamadı!');
+                        return;
+                    }
+                    
+                    querySnapshot.forEach((doc) => {
+                        const userData = doc.data();
+                        const portfolioValue = calculatePortfolioValue(userData.portfolio);
+                        
+                        db.collection('users').doc(doc.id).update({
+                            money: money,
+                            totalValue: money + portfolioValue
+                        })
+                        .then(() => {
+                            alert('Kullanıcı parası güncellendi!');
+                        })
+                        .catch((error) => {
+                            alert('Güncelleme hatası: ' + error.message);
+                        });
+                    });
+                })
+                .catch((error) => {
+                    alert('Kullanıcı bulma hatası: ' + error.message);
+                });
+        }
+
+        // Admin: Hisse ayarla
+        function adminSetStock() {
+            const email = document.getElementById('admin-user-email').value;
+            const symbol = document.getElementById('admin-stock-select').value;
+            const quantity = parseInt(document.getElementById('admin-stock-quantity').value);
+            
+            if (!email || isNaN(quantity) || quantity < 0) {
+                alert('Lütfen geçerli bir e-posta ve hisse miktarı girin!');
+                return;
+            }
+            
+            // Kullanıcıyı e-posta ile bul
+            db.collection('users').where('email', '==', email).get()
+                .then((querySnapshot) => {
+                    if (querySnapshot.empty) {
+                        alert('Kullanıcı bulunamadı!');
+                        return;
+                    }
+                    
+                    querySnapshot.forEach((doc) => {
+                        const userData = doc.data();
+                        const updatedPortfolio = {...userData.portfolio};
+                        
+                        if (quantity === 0) {
+                            // Hisseyi tamamen kaldır
+                            if (updatedPortfolio[symbol]) {
+                                delete updatedPortfolio[symbol];
+                            }
+                        } else {
+                            // Hisseyi güncelle
+                            if (updatedPortfolio[symbol]) {
+                                updatedPortfolio[symbol] = {
+                                    quantity: quantity,
+                                    avgPrice: updatedPortfolio[symbol].avgPrice
+                                };
+                            } else {
+                                // Yeni hisse, ortalama fiyatı güncel fiyat olarak ayarla
+                                updatedPortfolio[symbol] = {
+                                    quantity: quantity,
+                                    avgPrice: stocksData[symbol].price
+                                };
+                            }
+                        }
+                        
+                        const portfolioValue = calculatePortfolioValue(updatedPortfolio);
+                        
+                        db.collection('users').doc(doc.id).update({
+                            portfolio: updatedPortfolio,
+                            totalValue: userData.money + portfolioValue
+                        })
+                        .then(() => {
+                            alert('Kullanıcı hisseleri güncellendi!');
+                        })
+                        .catch((error) => {
+                            alert('Güncelleme hatası: ' + error.message);
+                        });
+                    });
+                })
+                .catch((error) => {
+                    alert('Kullanıcı bulma hatası: ' + error.message);
+                });
+        }
+    </script>
+</body>
+</html>
